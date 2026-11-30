@@ -11,7 +11,7 @@
 | 成员 | 肖铭皓、胡宇书 |
 | 技术栈 | Python FastAPI + SQLite + React/Vite（D18） |
 | 远程仓库 | `https://github.com/EdwardXiao-bit/mathgen.git`（分支 `main`） |
-| 当前阶段 | 需求已冻结 → 技术设计 v0.5 → **M1–M16 全部完成** → **正式版 `v1.0.2` 已发布**（GitHub Release 含 wheel 与 `SHA256SUMS` + Docker 镜像（含 `latest`）+ npm 启动器 `mathgen-cli` 三条渠道均已上线并实测）；系统本体功能已完备 |
+| 当前阶段 | 需求已冻结 → 技术设计 v0.5 → **M1–M16 全部完成** → **正式版 `v1.1.0` 已发布**（GitHub Release 含 wheel 与 `SHA256SUMS` + Docker 镜像（含 `latest`，amd64 / arm64）+ npm 启动器 `mathgen-cli` 三条渠道均已上线并实测；本版加入模式 C 拍照批改）；系统本体功能已完备 |
 | 唯一事实来源 | [`00-决策记录.md`](00-决策记录.md) |
 
 ---
@@ -35,7 +35,7 @@
 | **课程提交** | 测试文档 Word | `docs/word/03-测试文档.docx`（源 `docs/08-测试文档.md`） | **已产出**（3 图 34 表，41 页；45 条用例 + 47 条缺陷；41 页是 T-M17-01 补的「M8 候选」行把表 34 推过页界后的现状，PDF 同源导出） |
 | 代码 | 后端引擎与判分 | `backend/app/engine/`、`backend/app/grading/` | **M1 已完成**（240 用例） |
 | 代码 | 后端服务 / 渲染导出 / 前端双端 | `backend/app/`、`frontend/` | **M2–M6 已完成**（后端全量 **1432** 用例、前端 12 步门禁全 PASS；M6 验收跑时为 1254，1.0.2 时为 1312，M17 新增 12 条、M18 新增 80 条；2026-11-18 修复后按域复跑全绿（契约 152 / services 43 / render 310 / e2e_m18 6），全量套件待复核，见 `docs/05` §5.12；此前 1317 运行时唯一红是「离线对照组要求验收机真能上外网」那条，代理恢复后已绿） |
-| **发行版** | 正式版 `v1.0.2` | GitHub Release `v1.0.2`（`mathgen_backend-1.0.2-py3-none-any.whl` + `SHA256SUMS`）、`ghcr.io/edwardxiao-bit/mathgen:1.0.2`（同时推 `latest`）、npm `mathgen-cli@1.0.2`、`scripts/start.*` | 与 rc 系列同一套形态与验证方式（`docs/00` D82、D83、D85、D86）；本版更新内容见 `CHANGELOG.md` 与 `docs/05` T-M16-01 |
+| **发行版** | 正式版 `v1.1.0` | GitHub Release `v1.1.0`（`mathgen_backend-1.1.0-py3-none-any.whl` + `SHA256SUMS`）、`ghcr.io/edwardxiao-bit/mathgen:1.1.0`（同时推 `latest`，amd64 + arm64）、npm `mathgen-cli@1.1.0`、`scripts/start.*` | 与 rc 系列同一套形态与验证方式（`docs/00` D82、D83、D85、D86、D87）；本版更新内容见 `CHANGELOG.md` 与 `docs/05` §5.13 |
 
 ## 3. 范围
 

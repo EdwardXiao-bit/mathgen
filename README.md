@@ -19,7 +19,7 @@
 ![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-5c626a)
 ![no-cdn](https://img.shields.io/badge/前端-零外部资源-b4622a)
 
-> **当前版本 `v1.0.2`（正式版）**：功能已全部做完并逐项验收，四种安装方式都已上线、逐条实测过。
+> **当前版本 `v1.1.0`（正式版）**：在 1.0.2 之上加入「拍照批改」（学生写好的卷子拍照上传，识别答案、逐题核对、一起计分），四种安装方式都已上线。
 > 这一版修的是**中文 Windows 上的启动横幅**：它为了报出「手机能连的那几条地址」会读一次 `ipconfig`，
 > 而控制台输出是 CP936，按 UTF-8 解码失败又被吞掉，于是地址列表整段消失——手机连热点时就扫不到能用的地址。
 > 上一版 `1.0.1` 修的是 `npx` 启动器挑 Python 的顺序（曾可能选中没验收过的新版本）；
@@ -118,7 +118,7 @@ cd mathgen
 ### 2. Docker
 
 ```sh
-docker run --rm -p 8000:8000 -v mathgen-data:/data ghcr.io/edwardxiao-bit/mathgen:1.0.2
+docker run --rm -p 8000:8000 -v mathgen-data:/data ghcr.io/edwardxiao-bit/mathgen:1.1.0
 ```
 
 或者用仓库里的 compose 文件（数据放在命名卷里，`docker compose down` 不会丢）：
@@ -130,7 +130,7 @@ docker compose up -d
 镜像**自带前端产物和 Chromium**，容器里不需要联网、不需要再装任何东西。
 代价是体积（1 GB 量级，主要是 Chromium 及其系统依赖）。数据都在 `/data` 卷里。
 
-> 已发布的 `1.0.2` 镜像只有 `linux/amd64`；Apple Silicon 上用 Docker Desktop 的模拟运行即可。
+> 已发布的 `1.1.0` 镜像同时提供 `linux/amd64` 与 `linux/arm64`；Apple Silicon 上用 Docker Desktop 的模拟运行即可。
 > 下一次发版起会同时提供 `linux/amd64` 与 `linux/arm64`（arm64 原生跑，不再模拟）。
 
 ### 3. npm 启动器
@@ -139,7 +139,7 @@ docker compose up -d
 npx mathgen-cli
 ```
 
-它会：找一个**已验收的** Python（3.12 / 3.13 优先）→ 在 `~/.mathgen/npm-1.0.2/venv` 建**独立**虚拟环境 →
+它会：找一个**已验收的** Python（3.12 / 3.13 优先）→ 在 `~/.mathgen/npm-1.1.0/venv` 建**独立**虚拟环境 →
 从 GitHub Release 装后端 wheel（**wheel 里自带前端产物**）→ 需要时下 Chromium（约 150 MB）→ 启动。
 参数原样透传：
 
@@ -156,7 +156,7 @@ npx mathgen-cli --host 0.0.0.0 --port 9000
 
 > **包名是 `mathgen-cli`，转交的命令仍是 `mathgen`**：npm 上 `mathgen` 被判定与早已存在的
 > `math-gen` 太像（`npm publish mathgen` 直接 403），所以包名让了一步。
-> 当前 `latest` 指向 **`1.0.2`（正式版）**，`rc` 仍留在 `1.0.0-rc3` 作为预发布通道；
+> 当前 `latest` 指向 **`1.1.0`（正式版）**，`rc` 仍留在 `1.0.0-rc3` 作为预发布通道；
 > 想用正式版就别写 `@rc`，要钉住版本就写死版本号。查已发布的版本：`npm view mathgen-cli versions`。
 > 只想看它挑中哪个 Python（不装任何东西）：`MATHGEN_PRINT_PYTHON=1 npx mathgen-cli --version`。
 
@@ -165,8 +165,8 @@ npx mathgen-cli --host 0.0.0.0 --port 9000
 从 [Releases](https://github.com/EdwardXiao-bit/mathgen/releases) 下载 wheel：
 
 ```sh
-pip install mathgen_backend-1.0.2-py3-none-any.whl
-mathgen --version                        # 验证装好了，应打印 mathgen 1.0.2
+pip install mathgen_backend-1.1.0-py3-none-any.whl
+mathgen --version                        # 验证装好了，应打印 mathgen 1.1.0
 python -m playwright install chromium    # PDF 导出需要；不装则导出返回 503
 mathgen                                  # 启动
 ```
@@ -176,7 +176,7 @@ mathgen                                  # 启动
 ```sh
 python -m venv .venv
 source .venv/bin/activate                 # Windows PowerShell: .venv\Scripts\Activate.ps1
-pip install mathgen_backend-1.0.2-py3-none-any.whl
+pip install mathgen_backend-1.1.0-py3-none-any.whl
 ```
 
 `mathgen` 命令的参数：
