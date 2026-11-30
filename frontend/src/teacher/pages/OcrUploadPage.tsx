@@ -249,10 +249,6 @@ export function OcrUploadPage() {
 
           <section className="dim-card">
             <h2>卷面照片</h2>
-            <p className="ocr-hint">
-              用手机拍好，传到这台电脑上，再在这里选。把卷子四个角都拍进画面，光线尽量均匀；
-              拍歪了也能自动摆正。
-            </p>
             <label className="ocr-picker" data-testid="ocr-file-picker">
               <input
                 type="file"
