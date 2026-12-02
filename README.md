@@ -278,6 +278,7 @@ pip install mathgen_backend-1.1.0-py3-none-any.whl
 ![层·数据](https://img.shields.io/badge/数据-SQLite%20%2B%20SQLAlchemy-d71f00)
 ![层·卷面](https://img.shields.io/badge/卷面-Jinja2%20%2B%20A4%20@page-4a4f57)
 ![层·导出](https://img.shields.io/badge/导出-Chromium%20打印%20%2B%20python--docx-2b2f36)
+![层·识别](https://img.shields.io/badge/识别-RapidOCR%20%2B%20ONNX%20Runtime-005CED?logo=onnx&logoColor=white)
 ![层·前端](https://img.shields.io/badge/前端-React%2018%20%2B%20TypeScript%205.6-61dafb?logo=react&logoColor=white)
 ![层·构建](https://img.shields.io/badge/构建-Vite%205%20%2B%20pnpm-646cff?logo=vite&logoColor=white)
 ![层·质量](https://img.shields.io/badge/质量-1200%2B%20用例%20%2B%2012%20步门禁-1d6b46)
