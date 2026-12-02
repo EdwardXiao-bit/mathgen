@@ -49,11 +49,18 @@ COVER = {
 }
 
 # 完成日期**按文档**给定（原来是全局常量，M7 加第三份文档时改成按文档传参）：
-# 01/02 在 2026-10-14 交付；03《测试文档》要等 M6 收口、有真实执行记录之后才写。
+# 2026-12-02 三份课程文档统一改成定稿版，封面日期随之改为同一天。
 DATES = {
-    "01-需求分析文档.docx": "2026 年 10 月 14 日",
-    "02-技术设计文档.docx": "2026 年 10 月 14 日",
-    "03-测试文档.docx": "2026 年 10 月 16 日",
+    "01-需求分析文档.docx": "2026 年 12 月 2 日",
+    "02-技术设计文档.docx": "2026 年 12 月 2 日",
+    "03-测试文档.docx": "2026 年 12 月 2 日",
+}
+
+# 封面上的「文档版本」行：与各源 md 头部「文档版本」一致（定稿版）。
+VERSIONS = {
+    "01-需求分析文档.docx": "v1.4（定稿）",
+    "02-技术设计文档.docx": "v1.0（定稿）",
+    "03-测试文档.docx": "v1.1（定稿）",
 }
 
 
@@ -259,7 +266,7 @@ def page_setup(section):
     section.header_distance, section.footer_distance = Cm(1.5), Cm(1.5)
 
 
-def cover(doc, doc_kind, date):
+def cover(doc, doc_kind, date, version=""):
     for _ in range(3):
         doc.add_paragraph()
     p = doc.add_paragraph()
@@ -282,7 +289,7 @@ def cover(doc, doc_kind, date):
     info = [("课程名称", COVER["course"]), ("项目名称", COVER["project"]),
             ("文档名称", doc_kind), ("项目成员", COVER["members"]),
             ("学　　号", COVER["sid"]), ("指导教师", COVER["teacher"]),
-            ("完成日期", date)]
+            ("文档版本", version), ("完成日期", date)]
     t = doc.add_table(rows=0, cols=2)
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     t.autofit = False          # 固定布局，避免列宽被内容撑开
@@ -389,7 +396,7 @@ def build(md_name, out_name, doc_kind, anchors, date=None, fit_tables=False):
     doc = Document()
     shape_styles(doc)
     page_setup(doc.sections[0])
-    cover(doc, doc_kind, date or DATES.get(out_name, ""))
+    cover(doc, doc_kind, date or DATES.get(out_name, ""), VERSIONS.get(out_name, ""))
     doc.add_page_break()
     toc_page(doc)
 
