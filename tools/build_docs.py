@@ -19,6 +19,7 @@ from docx import Document
 from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.enum.style import WD_STYLE_TYPE
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
@@ -37,14 +38,16 @@ SHA256_PREFIX = "md-sha256="
 SHA256_RE = re.compile(r"md-sha256=([0-9a-f]{64})\s+md=(\S+)")
 
 SONG = "宋体"
-HEI = "黑体"
+# 标题字体：2026-12-02 按需求方要求由「黑体」改成「宋体加粗」。
+# 封面主标题、章节标题、表头、目录标题统一走 TITLE；正文仍是宋体（不换族，只加粗）。
+TITLE = SONG
 MONO = "Consolas"
 
 COVER = {
     "course": "现代软件工程课程设计",
     "project": "小学四则运算练习题生成与批改系统",
     "members": "肖铭皓    胡宇书",
-    "sid": "肖：待填　胡：待填",
+    "sid": "2024141460455　2024141460301",
     "teacher": "罗以宁",
 }
 
@@ -231,31 +234,92 @@ def field(par, instr, placeholder=""):
     return r
 
 
+THEME_FONT_ATTRS = ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme")
+
+
+def set_fonts(rpr, east_asia, ascii_font="Times New Roman"):
+    """把字体显式写死，并删掉主题字体属性。
+
+    OOXML 里 w:asciiTheme / w:eastAsiaTheme 与同元素上的显式 w:ascii /
+    w:eastAsia 并存时**主题优先**：只改 font.name 不动主题属性，Word 仍走主题字体。
+    python-docx 默认模板的 Heading 1-4、Title、TOC 1-3 都带主题属性，于是标题在
+    Word 里显示成 MS Gothic（日文字体）——这正是「标题字体很奇怪」的根因。
+    """
+    rf = rpr.find(qn("w:rFonts"))
+    if rf is None:
+        rf = OxmlElement("w:rFonts")
+        rpr.insert(0, rf)
+    for attr in THEME_FONT_ATTRS:
+        key = qn(attr)
+        if key in rf.attrib:
+            del rf.attrib[key]
+    rf.set(qn("w:ascii"), ascii_font)
+    rf.set(qn("w:hAnsi"), ascii_font)
+    rf.set(qn("w:eastAsia"), east_asia)
+
+
+def scrub_theme_fonts(doc, heading_font):
+    """把 styles.xml 里所有带主题字体属性的样式统一刷成显式字体。
+
+    标题类（styleId 以 Heading 开头）用 heading_font，其余用宋体；字号、加粗、
+    缩进一概不动。放在所有样式设置之后调用，兜住前面没点名的样式。
+    """
+    for st in doc.styles.element.findall(qn("w:style")):
+        rpr = st.find(qn("w:rPr"))
+        if rpr is None:
+            continue
+        sid = st.get(qn("w:styleId"), "")
+        set_fonts(rpr, heading_font if sid.startswith("Heading") else SONG)
+
+
 def shape_styles(doc):
     normal = doc.styles["Normal"]
-    normal.font.name = "Times New Roman"
-    normal.font.size = Pt(12)
-    normal.element.rPr.rFonts.set(qn("w:eastAsia"), SONG)
+    set_fonts(normal.element.get_or_add_rPr(), SONG)
     normal.paragraph_format.line_spacing = 1.5
     normal.paragraph_format.space_after = Pt(0)
+
+    # 文档级默认：东亚字体显式写宋体、语言写 zh-CN。
+    # 不写这一层时，Word 对没有显式 eastAsia 的样式（尤其 F9 重新生成的 TOC 1–3）
+    # 会回退到 MS Gothic（日文字体），中文标题就变成「很奇怪」的字形。
+    defaults = doc.styles.element.find(qn("w:docDefaults"))
+    rpr_def = defaults.find(qn("w:rPrDefault")).find(qn("w:rPr"))
+    set_fonts(rpr_def, SONG)
+    lang = rpr_def.find(qn("w:lang"))
+    if lang is None:
+        lang = OxmlElement("w:lang")
+        rpr_def.append(lang)
+    lang.set(qn("w:val"), "en-US")
+    lang.set(qn("w:eastAsia"), "zh-CN")
 
     sizes = {1: 16, 2: 14, 3: 13, 4: 12}
     for lvl, size in sizes.items():
         st = doc.styles[f"Heading {lvl}"]
-        st.font.name = "Times New Roman"
+        set_fonts(st.element.get_or_add_rPr(), TITLE)
         st.font.size = Pt(size)
         st.font.bold = True
         st.font.color.rgb = RGBColor(0, 0, 0)
-        st.element.rPr.rFonts.set(qn("w:eastAsia"), HEI)
         st.paragraph_format.space_before = Pt(14 if lvl == 1 else 10)
         st.paragraph_format.space_after = Pt(8 if lvl == 1 else 6)
         st.paragraph_format.line_spacing = 1.4
 
     for name in ("List Bullet", "List Number"):
         st = doc.styles[name]
-        st.font.name = "Times New Roman"
+        set_fonts(st.element.get_or_add_rPr(), SONG)
         st.font.size = Pt(12)
-        st.element.rPr.rFonts.set(qn("w:eastAsia"), SONG)
+        st.paragraph_format.line_spacing = 1.5
+
+
+def toc_styles(doc):
+    """TOC 1–3：显式宋体 12pt。Word 按 F9 生成目录时会套这三条样式，
+    文档里没有它们时用自带的主题字体（eastAsia 为空）——那正是 MS Gothic 的来源。"""
+    for name in ("TOC 1", "TOC 2", "TOC 3"):
+        try:
+            st = doc.styles[name]
+        except KeyError:
+            st = doc.styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH)
+        set_fonts(st.element.get_or_add_rPr(), SONG)
+        st.font.size = Pt(12)
+        st.font.bold = False
         st.paragraph_format.line_spacing = 1.5
 
 
@@ -271,17 +335,17 @@ def cover(doc, doc_kind, date, version=""):
         doc.add_paragraph()
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    set_font(p.add_run(COVER["course"]), "Times New Roman", HEI, 22, bold=True)
+    set_font(p.add_run(COVER["course"]), "Times New Roman", TITLE, 22, bold=True)
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(36)
-    set_font(p.add_run(COVER["project"]), "Times New Roman", HEI, 26, bold=True)
+    set_font(p.add_run(COVER["project"]), "Times New Roman", TITLE, 26, bold=True)
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_before = Pt(10)
-    set_font(p.add_run(doc_kind), "Times New Roman", HEI, 20, bold=True)
+    set_font(p.add_run(doc_kind), "Times New Roman", TITLE, 20, bold=True)
 
     for _ in range(4):
         doc.add_paragraph()
@@ -297,17 +361,22 @@ def cover(doc, doc_kind, date, version=""):
         row = t.add_row().cells
         pk = row[0].paragraphs[0]
         pk.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        set_font(pk.add_run(k + "："), "Times New Roman", HEI, 14, bold=True)
+        set_font(pk.add_run(k + "："), "Times New Roman", TITLE, 14, bold=True)
         pv = row[1].paragraphs[0]
         set_font(pv.add_run(v), "Times New Roman", SONG, 14)
+    # python-docx 只写 gridCol，Word 实际按每个单元格的 tcW 排版；不逐格设宽，
+    # 单元格仍是默认的半宽，项目名与学号会被折行。
     t.columns[0].width = Cm(4.0)
     t.columns[1].width = Cm(11.5)
+    for row in t.rows:
+        row.cells[0].width = Cm(4.0)
+        row.cells[1].width = Cm(11.5)
 
 
 def toc_page(doc):
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    set_font(p.add_run("目　　录"), "Times New Roman", HEI, 18, bold=True)
+    set_font(p.add_run("目　　录"), "Times New Roman", TITLE, 18, bold=True)
     doc.add_paragraph()
     p = doc.add_paragraph()
     field(p, 'TOC \\o "1-3" \\h \\z \\u',
@@ -395,6 +464,8 @@ def build(md_name, out_name, doc_kind, anchors, date=None, fit_tables=False):
     blocks = parse_md(md_path)
     doc = Document()
     shape_styles(doc)
+    toc_styles(doc)
+    scrub_theme_fonts(doc, TITLE)
     page_setup(doc.sections[0])
     cover(doc, doc_kind, date or DATES.get(out_name, ""), VERSIONS.get(out_name, ""))
     doc.add_page_break()
@@ -495,7 +566,7 @@ def build(md_name, out_name, doc_kind, anchors, date=None, fit_tables=False):
                 cell = t.rows[0].cells[j]
                 cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
                 cell.paragraphs[0].paragraph_format.line_spacing = 1.15
-                add_inline(cell.paragraphs[0], h, size=10.5, ea=HEI, bold=True)
+                add_inline(cell.paragraphs[0], h, size=10.5, ea=TITLE, bold=True)
             tr = t.rows[0]._tr
             trPr = tr.get_or_add_trPr()
             th = OxmlElement("w:tblHeader")
